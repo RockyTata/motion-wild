@@ -1,0 +1,23 @@
+{
+  "name": "motion-wild",
+  "version": "0.2.0",
+  "description": "300 tactile, zero-dependency micro-interactions, one self-contained ES module each, made to be handed to a coding agent.",
+  "license": "MIT",
+  "homepage": "https://rocky233.vip/motion/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RockyTata/motion-wild.git"
+  },
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:sample": "node scripts/build.mjs --sample 12",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "css-tree": "3.2.1",
+    "magic-string": "1.5.4"
+  }
+}

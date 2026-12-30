@@ -1,0 +1,121 @@
+/* 顶栏样式。颜色全部吃 --mw-* 变量，日夜切换不用另写一套 */
+.mw-chrome {
+  --gut: var(--mw-gutter, 12px); /* 页面左右留白，吸顶栏靠它铺满到屏幕边 */
+  /* 欠阻尼弹簧采样成的缓动，CSS 过渡和脚本里的弹簧手感一致 */
+  --mc-spring: linear(0,0.09,0.295,0.535,0.756,0.929,1.045,1.107,1.126,1.117,1.092,1.062,1.033,1.011,0.996,0.987,0.984,0.985,0.988,0.992,0.995,0.998,1,1.002,1.002,1.002,1.002,1.001,1);
+  --mc-settle: linear(0,0.079,0.249,0.438,0.61,0.749,0.852,0.923,0.969,0.996,1.009,1.014,1.015,1.013,1.01,1.008,1.005,1.003,1.002,1.001,1);
+  --mc-well: #15131B;
+  --mc-edge: inset 0 1px 2px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .07);
+  --mc-moon: #F3E6CF;
+  --mc-crater: #D5C3A3;
+}
+.mw-chrome.mw-light {
+  --mc-well: #E9E5DD;
+  --mc-edge: inset 0 1px 2px rgba(60, 45, 30, .13), inset 0 0 0 1px rgba(60, 45, 30, .06);
+}
+
+.mw-root.mw-chrome { display: contents; } /* 占位容器不能成为吸顶栏的边界，否则一滚就跟着走了 */
+.mc-hero { position: relative; display: grid; gap: 6px; margin-bottom: 2px; }
+.mc-hero button, .mc-bar button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+.mc-hero :focus-visible, .mc-bar :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* ---------- 标题：数字 + 日月 ---------- */
+.mc-top { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.mc-num { display: flex; align-items: center; flex-shrink: 0; margin-left: -3px; }
+.mc-digit { width: 27px; height: 48px; padding: 0; display: grid; place-items: center; }
+.mc-digit svg { width: 25px; height: 44px; display: block; overflow: visible; transform-origin: 50% 88%; }
+.mc-digit path { fill: none; stroke: var(--fg); stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; }
+.mc-sky { height: 48px; padding: 0; border-radius: 24px; touch-action: pan-y !important; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mc-sky svg { width: 88px; height: 44px; display: block; overflow: visible; pointer-events: none; }
+.mc-title { min-width: 0; flex: 1; }
+.mc-title h1 { font-size: 20px; font-weight: 900; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; perspective: 220px; }
+.mc-title p { margin-top: 3px; font-size: 11.5px; line-height: 1.35; color: var(--dim); white-space: nowrap; }
+.mc-title p a { display: inline-block; padding: 5px 0; margin: -5px 0; color: var(--acc); font-weight: 700; text-decoration: none; }
+.mc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* 翻牌：真字先透明占位，乱码画在伪元素上，这样翻的时候宽度不抖 */
+.mc-cell { display: inline-block; position: relative; white-space: pre; transform-origin: 50% 50%; }
+.mc-cell[data-g] { color: transparent; }
+.mc-cell[data-g]::after { content: attr(data-g); position: absolute; inset: 0; text-align: center; color: var(--acc); }
+
+.mc-stars { position: absolute; top: -4px; right: 0; width: 116px; height: 46px; pointer-events: none; }
+.mc-stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--mc-moon); transform: scale(1); transition: transform .5s var(--mc-spring), opacity .3s; transition-delay: calc(var(--i) * 70ms + 260ms); opacity: .75; }
+.mw-light .mc-stars i { transform: scale(0) translateY(-14px); opacity: 0; transition-delay: 0s; }
+
+/* ---------- 控制台：语言 / 声音 / 震动 / 布局 ---------- */
+.mc-tools { display: grid; grid-template-columns: minmax(0, 1fr) 82px 52px 52px; gap: 6px; }
+.mc-key { position: relative; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 12px; background: var(--mc-well) !important; box-shadow: var(--mc-edge); color: var(--dim) !important; transition: transform .45s var(--mc-spring), color .2s; }
+.mc-key[aria-pressed="true"] { color: var(--acc) !important; }
+.mc-key:active { transform: scale(.91); transition-duration: .08s; }
+.mc-key svg { width: 22px; height: 22px; display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.mc-spk .cone { fill: currentColor; transform-origin: 6px 11px; }
+.mc-spk .cut { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .32s cubic-bezier(.3, .7, .2, 1); }
+.mc-key[aria-pressed="false"] .cut { stroke-dashoffset: 0; }
+.mc-meter { display: flex; align-items: center; gap: 3px; height: 20px; }
+.mc-meter i { width: 3px; height: 20px; border-radius: 2px; background: currentColor; transform: scaleY(var(--r)); transition: transform .5s var(--mc-spring); transition-delay: calc(var(--i) * 28ms); }
+.mc-key[aria-pressed="false"] .mc-meter i { transform: scaleY(.15); }
+
+.mc-hap .arc { stroke-dasharray: 10; stroke-dashoffset: 0; transition: stroke-dashoffset .35s var(--mc-settle), opacity .2s; }
+.mc-hap .arc.far { transition-delay: .07s; }
+.mc-hap .body { transform-origin: 11px 20px; transition: transform .6s var(--mc-spring); }
+.mc-key[aria-pressed="false"] .mc-hap .arc { stroke-dashoffset: 10; opacity: 0; }
+.mc-key[aria-pressed="false"] .mc-hap .body { transform: rotate(-24deg); }
+
+.mc-lay rect { fill: currentColor; stroke: none; transition: width .5s var(--mc-spring), x .5s var(--mc-spring), opacity .25s; }
+.mc-lay.one .a { width: 20px; }
+.mc-lay.one .b { x: 15px; width: 6px; opacity: 0; }
+
+/* ---------- 剪窗滑块：上下两层同样的字，上层只露出滑块那一块，字色正好在滑块边缘变 ---------- */
+.mc-seg { position: relative; height: 38px; border-radius: 12px; background: var(--mc-well); box-shadow: var(--mc-edge); touch-action: pan-y; user-select: none; -webkit-user-select: none; min-width: 0; }
+.mc-seg-row { display: flex; height: 100%; padding: 3px; }
+.mc-seg-row > * { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 5px; display: flex; align-items: center; justify-content: center; font-size: 13px !important; font-weight: 700 !important; white-space: nowrap; color: var(--dim) !important; border-radius: 9px; }
+.mc-seg-top { position: absolute; inset: 0; background: var(--mc-tint, var(--fg)); pointer-events: none; clip-path: inset(3px 100% 3px 3px round 9px); transition: background .28s; }
+.mc-seg-top > * { color: var(--bg) !important; }
+.mw-light .mc-seg-top { background: color-mix(in srgb, var(--mc-tint, var(--fg)) 88%, #000); } /* 浅色字压在橙底上，原来的橙不够深 */
+.mc-seg-row > * > span { display: block; }
+
+/* ---------- 吸顶栏 ---------- */
+.mc-bar { position: sticky; top: 0; z-index: 20; margin: 0 calc(var(--gut) * -1) 9px; padding: 6px var(--gut) 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.mc-find-row { position: relative; height: 38px; display: flex; padding-right: 46px; }
+.mc-find-row .mc-seg { flex: 1; transform-origin: 0 50%; transition: transform .42s var(--mc-settle), opacity .2s; }
+.mc-find-row.open .mc-seg { transform: scaleX(.86); opacity: 0; pointer-events: none; }
+.mc-find { position: absolute; right: 0; top: 0; height: 38px; width: 38px; border-radius: 19px; overflow: hidden; background: var(--mc-well); box-shadow: var(--mc-edge); transition: width .5s var(--mc-settle), box-shadow .25s; }
+.open .mc-find { width: 100%; box-shadow: inset 0 0 0 2px var(--acc); }
+.mc-find input { position: absolute; inset: 0 40px 0 0; width: calc(100% - 40px); padding: 0 4px 0 16px; border: 0; outline: 0 !important; background: none; color: var(--fg); font-family: inherit; font-size: 16px; font-weight: 600; opacity: 0; transition: opacity .2s .12s; -webkit-appearance: none; appearance: none; }
+.mc-find input::-webkit-search-cancel-button { display: none; }
+.mc-find input::placeholder { color: var(--dim); font-size: 14px; }
+.open .mc-find input { opacity: 1; }
+.mc-lens { position: absolute; right: 0; top: 0; width: 38px; height: 38px; padding: 0; display: grid; place-items: center; color: var(--fg) !important; }
+.mc-lens svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; overflow: visible; }
+/* 镜圈撑大化成输入框的边，镜柄伸长成叉的一划，另一划再补上 */
+.mc-lens circle { transform-origin: 10px 10px; transition: transform .4s var(--mc-settle), opacity .22s; }
+.mc-lens path { stroke-dasharray: 17 40; transition: stroke-dashoffset .38s var(--mc-settle), stroke-dasharray .38s var(--mc-settle); }
+.mc-lens .stem { stroke-dasharray: 5.5 40; stroke-dashoffset: -12.5; }
+.mc-lens .bar { stroke-dashoffset: 17.5; opacity: 0; }
+.open .mc-lens circle { transform: scale(2.4); opacity: 0; }
+.open .mc-lens .stem { stroke-dasharray: 17 40; stroke-dashoffset: 0; }
+.open .mc-lens .bar { stroke-dashoffset: 0; opacity: 1; transition-delay: .1s; }
+
+/* ---------- 分类：调频刻度尺 ---------- */
+.mc-tuner { position: relative; margin: 2px calc(var(--gut) * -1) 0; }
+.mc-strip { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 30px), transparent); mask: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 30px), transparent); }
+.mc-strip::-webkit-scrollbar { display: none; }
+.mc-tape { position: relative; display: inline-flex; min-width: 100%; height: 41px; padding: 0 var(--gut); }
+.mc-tape button { height: 33px; padding: 0 11px !important; display: flex; align-items: center; font-size: 13px !important; font-weight: 700 !important; white-space: nowrap; color: var(--dim) !important; }
+.mc-tape button span { display: block; transition: color .2s; }
+.mc-tape button.on { color: var(--fg) !important; }
+.mc-ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; pointer-events: none; overflow: hidden; }
+.mc-ticks i { position: absolute; bottom: 0; width: 1.5px; height: 12px; background: var(--dim); opacity: .5; transform-origin: 50% 100%; transform: scaleY(.3); }
+.mc-needle { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 15px; border-radius: 2px 2px 0 0; background: var(--acc); transform-origin: 50% 100%; pointer-events: none; }
+
+@media (min-width: 680px) {
+  .mc-hero { grid-template-columns: minmax(0, 1fr) 380px; align-items: center; }
+  .mc-stars { right: 400px; }
+}
+
+/* 波纹那几条整页规则在脚本里，只在切换那一下临时挂上 */
+.mc-ring { position: fixed; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; pointer-events: none; view-transition-name: mc-ring; background: radial-gradient(circle closest-side, transparent 88%, var(--acc) 96%, transparent 100%); opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-hero *, .mc-bar * { transition-duration: .01s !important; transition-delay: 0s !important; }
+}

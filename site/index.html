@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>motion-wild</title>
+<meta name="description" content="Touchable micro-interactions you can paste into any project. MIT.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F5B583'/%3E%3Ccircle cx='21' cy='13' r='11' fill='%2317151E'/%3E%3C/svg%3E">
+<script>
+  // 画第一帧之前定好主题，免得闪一下。没选过就跟系统走
+  try { document.documentElement.dataset.theme = localStorage.getItem('mw-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch {}
+</script>
+<style>
+  :root { --mw-bg: #0B0A0F; --mw-card: #17151E; --mw-card-2: #1F1C28; --mw-fg: #F1EDF0; --mw-dim: #B9B2BD; --mw-acc: #F5B583; --mw-acc-bg: rgba(245, 181, 131, .14); --mw-line: rgba(255, 255, 255, .12); --mw-ok: #91D5A2; --mw-red: #E8857A; color-scheme: dark; }
+  :root[data-theme=light] { --mw-bg: #F6F4F1; --mw-card: #FFFFFF; --mw-card-2: #EFECE6; --mw-fg: #211D1A; --mw-dim: #665E58; --mw-acc: #C55D20; --mw-acc-bg: rgba(197, 93, 32, .12); --mw-line: rgba(40, 30, 24, .14); --mw-ok: #24743C; --mw-red: #B5412F; color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--mw-bg); }
+  body { max-width: 960px; min-height: 100dvh; margin: 0 auto; padding: 12px 12px calc(40px + env(safe-area-inset-bottom)); overflow-x: clip; background: var(--mw-bg); color: var(--mw-fg); font: 400 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Noto Sans SC", sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  @media (min-width: 680px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+  .grid.single { grid-template-columns: minmax(0, 1fr); }
+  .card { display: flex; flex-direction: column; padding: 10px; background: var(--mw-card); border: 1px solid var(--mw-line); border-radius: 14px; }
+  .card[hidden] { display: none; }
+  .card h2 { font-size: 15px; line-height: 1.3; font-weight: 650; }
+  .card .use { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--mw-dim); }
+  .stage { height: 116px; margin: 8px 0; border-radius: 10px; overflow: hidden; background: var(--mw-bg); }
+  .single .stage { height: 172px; }
+  .card .how { font-size: 12px; line-height: 1.45; color: var(--mw-dim); }
+  .copy { display: block; width: 100%; min-height: 44px; margin-top: auto; border: 0; border-radius: 10px; background: var(--mw-acc-bg); color: var(--mw-acc); font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .16s ease-out; }
+  .how + .copy { margin-top: auto; }
+  .card .how { margin-bottom: 10px; }
+  .copy:active { transform: scale(.97); }
+  .copy.done { background: var(--mw-acc); color: var(--mw-bg); }
+  :focus-visible { outline: 2px solid var(--mw-acc); outline-offset: 2px; }
+  #empty { padding: 48px 0; text-align: center; color: var(--mw-dim); }
+  footer { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--mw-line); color: var(--mw-dim); }
+  footer .copy { max-width: 420px; margin: 0 0 10px; }
+  footer a { color: var(--mw-acc); display: inline-block; padding: 10px 14px 10px 0; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 60; max-width: calc(100vw - 32px); width: max-content; padding: 10px 16px; border-radius: 12px; background: var(--mw-fg); color: var(--mw-bg); font-size: 14px; opacity: 0; transform: translate(-50%, 12px); transition: opacity .18s, transform .18s; pointer-events: none; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  dialog { width: min(560px, calc(100vw - 24px)); margin: auto; padding: 16px; border: 1px solid var(--mw-line); border-radius: 16px; background: var(--mw-card); color: var(--mw-fg); }
+  dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  dialog textarea { width: 100%; height: 46dvh; margin: 10px 0; padding: 10px; border: 1px solid var(--mw-line); border-radius: 10px; background: var(--mw-bg); color: inherit; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) { .copy, #toast { transition: none; } }
+</style>
+</head>
+<body>
+<div id="chrome"></div>
+<main class="grid" id="grid"></main>
+<p id="empty" hidden></p>
+<footer>
+  <button class="copy" type="button" data-copy="motion-chrome"></button>
+  <a href="../dist/llms.txt">llms.txt</a><a href="../dist/catalog.json">catalog.json</a><a href="https://github.com/RockyTata/motion-wild">GitHub</a><span>MIT</span>
+</footer>
+<div id="toast" role="status"></div>
+<dialog id="manual"><p></p><textarea readonly></textarea><button class="copy" type="button"></button></dialog>
+
+<script type="module">
+  import { createFeedback } from '../dist/feedback.js';
+  const dist = new URL('../dist/', location.href);
+  const catalog = await (await fetch(new URL('catalog.json', dist), { cache: 'no-cache' })).json();
+  const load = (item) => import(new URL(item.file + '?v=' + catalog.version, dist));
+  const by = Object.fromEntries(catalog.items.map((x) => [x.id, x]));
+  const items = catalog.items.filter((x) => x.id !== 'motion-chrome');
+  const $ = (s) => document.querySelector(s);
+
+  const CATS = ['ALL', ...new Set(items.map((x) => x.category))];
+  const T = {
+    zh: { title: '300 个大胆交互', sub: '都能上手摸，看上哪个就复制给 AI', searchPh: '搜名字或用途', copy: '复制给 AI', copied: '复制好了', toast: '粘贴给你的 AI 就能用', bar: '复制这条顶栏给 AI', empty: '没找到，换个词试试', manual: '浏览器不让自动复制，长按全选再复制。', close: '关掉',
+      sfxOn: '声音开着', sfxOff: '声音关着', hapOn: '震动开着', hapOff: '震动关着', noHap: '这台设备不支持震动', single: '现在一列', grid: '现在多列',
+      cats: { ALL: '全部', physics: '物理', mechanical: '机械', trick: '戏法', light: '光影', sensory: '解压', type: '文字', feedback: '反馈', material: '质感' } },
+    en: { title: '300 bold interactions', sub: 'Play with them, then copy one to your AI', searchPh: 'Name or use', copy: 'Copy for AI', copied: 'Copied', toast: 'Paste it to your AI', bar: 'Copy this toolbar for AI', empty: 'Nothing found. Try another word', manual: 'Your browser blocked copying. Select all and copy by hand.', close: 'Close',
+      sfxOn: 'Sound on', sfxOff: 'Sound off', hapOn: 'Vibration on', hapOff: 'Vibration off', noHap: 'This device cannot vibrate', single: 'One column', grid: 'Several columns',
+      cats: { ALL: 'All', physics: 'Physics', mechanical: 'Mechanical', trick: 'Tricks', light: 'Light', sensory: 'Sensory', type: 'Type', feedback: 'Feedback', material: 'Material' } },
+    ja: { title: '300 の大胆な動き', sub: '触って遊んで、気に入ったら AI にコピー', searchPh: '名前や用途', copy: 'AI 用にコピー', copied: 'コピーしました', toast: 'AI に貼り付けてください', bar: 'このツールバーを AI 用にコピー', empty: '見つかりません。別の言葉でどうぞ', manual: '自動コピーできませんでした。全選択してコピーしてください。', close: '閉じる',
+      sfxOn: '音オン', sfxOff: '音オフ', hapOn: '振動オン', hapOff: '振動オフ', noHap: 'この端末は振動に対応していません', single: '1 列', grid: '複数列',
+      cats: { ALL: 'すべて', physics: '物理', mechanical: '機械', trick: '仕掛け', light: '光', sensory: '感触', type: '文字', feedback: '反応', material: '質感' } }
+  };
+  let lang; try { lang = localStorage.getItem('mw-lang'); } catch {}
+  if (!T[lang]) lang = /^zh/i.test(navigator.language) ? 'zh' : /^ja/i.test(navigator.language) ? 'ja' : 'en';
+
+  /* ---------- 复制给 AI 的那段话 ---------- */
+  function promptFor(x) {
+    // 复制出去的永远是正式地址，哪怕这页是在局域网里打开的；页面自己加载走相对路径
+    const url = x.url, val = x.onChange, bar = x.id === 'motion-chrome';
+    const vars = Object.keys(catalog.cssVariables).filter((v) => /bg|card|fg|dim|acc|line|ok|red/.test(v)).join(' ');
+    const text = (x.hardcodedText || []).join(' / ');
+    if (lang === 'zh') return `把 motion-wild 的「${x.name.zh}」（${x.id} v${catalog.version}，MIT）接进我的项目。
+
+源码：${url}
+用途：${x.use.zh}
+玩法：${x.how.zh}
+
+接法：
+1. 把这个文件下载进项目，别热链。它是单文件 ES module，没有依赖。
+2. 挂载：import { mount } from './${x.id}.js'; const cleanup = mount(el, { onFeedback${val ? ', onChange' : ''} });
+3. 页面卸载或组件销毁时调用 cleanup()，它会收掉定时器、监听、节点和样式。React 放进 useEffect 并返回它，Vue 放进 onBeforeUnmount。
+${bar ? '4. el 放在页面内容最前面，和内容同一个父级，不然吸顶会失效。可传 title sub filters cats lang grid sound haptic digit，theme 传 { isDark(), set(dark) } 可接管日夜。用户的选择从 cleanup.on({ filter, cat, search, lang, layout, sound, haptic, toast }) 拿，要哪个写哪个；换语言时用 cleanup.setText(文案)，字段看源码里的 mountChrome。' : '4. 给 el 定好宽高，高度从 160px 起试，窄屏别小于 116px。'}
+
+适配：
+- 颜色对到项目自己的设计变量：${vars}。默认是深色，浅色页面一定要设。
+- 默认不出声也不震动。要的话在 onFeedback(kind) 里自己接，并给用户开关。
+${bar ? '' : val ? `- 状态一变就调 onChange(value)，类型是 ${val.type}，含义：${val.value}。挂载时不会触发。拿它接业务逻辑，另外留一个键盘也能用的替代操作。\n` : '- 它只是个动作，没有状态可报。要接业务就用 onFeedback 或自己的点击事件，另外留一个键盘也能用的替代操作。\n'}${text ? `- 画面里写死了这些中文，换成项目的文案：${text}\n` : ''}- 做完在 390px 宽的手机尺寸下真的点一遍、拖一遍，再确认卸载后没有残留。`;
+    const l = lang === 'ja' ? 'ja' : 'en';
+    return `Add "${x.name[l]}" from motion-wild (${x.id} v${catalog.version}, MIT) to my project.${l === 'ja' ? ' Reply in Japanese.' : ''}
+
+Source: ${url}
+Use: ${x.use[l]}
+How it plays: ${x.how[l]}
+
+Integrate:
+1. Download the file into the project, do not hot-link it. It is one ES module with no dependencies.
+2. Mount: import { mount } from './${x.id}.js'; const cleanup = mount(el, { onFeedback${val ? ', onChange' : ''} });
+3. Call cleanup() on unmount. It clears timers, listeners, nodes and styles. In React return it from useEffect; in Vue call it in onBeforeUnmount.
+${bar ? '4. Put el first, as a sibling of the page content, or the sticky bar stops sticking. Options: title sub filters cats lang grid sound haptic digit, plus theme: { isDark(), set(dark) } to take over day/night. Read the user\'s choices with cleanup.on({ filter, cat, search, lang, layout, sound, haptic, toast }), any subset. Swap copy with cleanup.setText(copy); see mountChrome in the source.' : '4. Give el a size. Start at 160px tall and stay above 116px on narrow screens.'}
+
+Adapt:
+- Map these to the project's own tokens: ${vars}. Defaults are dark, so light pages must set them.
+- It is silent and never vibrates. If you want either, handle onFeedback(kind) and give the user a switch.
+${bar ? '' : val ? `- onChange(value) fires whenever the state changes, not on mount. Type: ${val.type}. Meaning: ${val.value}. Wire your logic to it and keep a keyboard-friendly alternative.\n` : '- It is a gesture with no state to report. Use onFeedback or your own click handler for logic, and keep a keyboard-friendly alternative.\n'}${text ? `- These Chinese strings are baked in. Replace them with project copy: ${text}\n` : ''}- Then tap and drag it at 390px wide, and confirm nothing is left behind after unmount.`;
+  }
+
+  let toastId;
+  const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastId); toastId = setTimeout(() => t.classList.remove('on'), 1800); };
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    // 局域网 http 地址没有剪贴板接口，退回老办法
+    const ta = document.createElement('textarea'); ta.value = text; ta.readOnly = true; ta.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return ok;
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    const text = promptFor(by[b.dataset.copy]);
+    if (await copy(text)) { b.textContent = T[lang].copied; b.classList.add('done'); toast(T[lang].toast); setTimeout(() => { b.classList.remove('done'); label(b); }, 1600); return; }
+    const d = $('#manual'); d.querySelector('p').textContent = T[lang].manual; d.querySelector('textarea').value = text; d.querySelector('button').textContent = T[lang].close; d.showModal(); d.querySelector('textarea').select();
+  });
+  $('#manual button').onclick = () => $('#manual').close();
+  const label = (b) => { b.textContent = b.dataset.copy === 'motion-chrome' ? T[lang].bar : T[lang].copy; };
+
+  /* ---------- 卡片 ---------- */
+  let ui;
+  const fb = createFeedback({ onPlay: () => ui?.meter() });
+  const grid = $('#grid'), cards = new Map();
+  for (const x of items) {
+    const el = document.createElement('article'); el.className = 'card'; el.dataset.id = x.id;
+    el.innerHTML = '<h2></h2><p class="use"></p><div class="stage"></div><p class="how"></p><button class="copy" type="button"></button>';
+    el.lastElementChild.dataset.copy = x.id; grid.append(el); cards.set(el, x);
+  }
+  // 快滚到了才挂上，滚远了就拆掉：300 个同时在跑，手机会发烫。看不见的（被筛掉的）也算远
+  const live = new Map();
+  const io = new IntersectionObserver((list) => list.forEach(async ({ isIntersecting, target }) => {
+    if (!isIntersecting) { live.get(target)?.(); live.delete(target); delete target.dataset.ready; return; }
+    if (live.has(target)) return;
+    const x = cards.get(target.closest('.card')); let gone = false;
+    live.set(target, () => { gone = true; });
+    try {
+      const { mount } = await load(x); if (gone) return; // 还没加载完就滚走了
+      live.set(target, mount(target, { onFeedback: fb.play })); target.dataset.ready = '';
+    } catch (err) { console.error(x.id, err); }
+  }), { rootMargin: '600px' });
+  grid.querySelectorAll('.stage').forEach((s) => io.observe(s));
+
+  const state = { filter: 'ALL', cat: 'ALL', search: '' };
+  function sift() {
+    const q = state.search.trim().toLowerCase(); let n = 0;
+    for (const [el, x] of cards) {
+      const hit = (state.filter === 'ALL' || x.author === state.filter) && (state.cat === 'ALL' || x.category === state.cat) && (!q || [x.id, ...Object.values(x.name), ...Object.values(x.use)].join(' ').toLowerCase().includes(q));
+      el.hidden = !hit; n += hit;
+    }
+    $('#empty').hidden = n > 0;
+  }
+  function speak() {
+    const t = T[lang]; document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang; document.title = 'motion-wild · ' + t.title;
+    for (const [el, x] of cards) { el.querySelector('h2').textContent = x.name[lang]; el.querySelector('.use').textContent = x.use[lang]; el.querySelector('.how').textContent = x.how[lang]; }
+    document.querySelectorAll('[data-copy]').forEach(label); $('#empty').textContent = t.empty;
+    ui.setText({ ...t, lang, filters: { ALL: t.cats.ALL, Claude: 'Claude', Gemini: 'Gemini', Astra: 'Astra' } });
+  }
+  const { mount } = await load(by['motion-chrome']);
+  ui = mount($('#chrome'), {
+    onFeedback: fb.play, title: T[lang].title, sub: T[lang].sub, lang, grid, sound: fb.isSoundOn(), haptic: fb.isOn(),
+    filters: ['ALL', 'Claude', 'Gemini', 'Astra'].map((v) => [v, v === 'ALL' ? T[lang].cats.ALL : v]), cats: CATS.map((v) => [v, T[lang].cats[v]])
+  });
+  speak();
+  ui.on({
+    filter: (v) => { state.filter = v; sift(); }, cat: (v) => { state.cat = v; sift(); }, search: (v) => { state.search = v; sift(); },
+    lang: (v) => { lang = v; try { localStorage.setItem('mw-lang', v); } catch {} speak(); }, toast,
+    sound: (v) => fb.setSoundOn(v), haptic: (v) => { fb.setOn(v); if (v && !fb.canVibrate()) setTimeout(() => toast(T[lang].noHap), 0); }
+  });
+</script>
+</body>
+</html>
